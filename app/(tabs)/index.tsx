@@ -1,98 +1,197 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Text, TextInput, StyleSheet, ScrollView, Alert, TouchableOpacity } from "react-native";
+import { useState } from "react";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { getApiBaseUrl, predictPrice } from "../../services/api";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [form, setForm] = useState({
+    MedInc: "",
+    HouseAge: "",
+    AveRooms: "",
+    AveBedrms: "",
+    Population: "",
+    AveOccup: "",
+    Latitude: "",
+    Longitude: "",
+  });
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const [prediction, setPrediction] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (name, value) => {
+    setForm({
+      ...form,
+      [name]: value,
+    });
+  };
+
+  const handlePredict = async () => {
+    if (Object.values(form).some((value) => value === "")) {
+      Alert.alert("Error", "Fill all fields");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await predictPrice({
+        MedInc: Number(form.MedInc),
+        HouseAge: Number(form.HouseAge),
+        AveRooms: Number(form.AveRooms),
+        AveBedrms: Number(form.AveBedrms),
+        Population: Number(form.Population),
+        AveOccup: Number(form.AveOccup),
+        Latitude: Number(form.Latitude),
+        Longitude: Number(form.Longitude),
+      });
+
+      setPrediction(String(response.prediction));
+    } catch (error) {
+      console.log("Prediction request failed:", {
+        message: error.message,
+        baseURL: getApiBaseUrl(),
+      });
+
+      Alert.alert(
+        "Backend not reachable",
+        `App tried ${getApiBaseUrl()}. Make sure your phone and computer are on the same Wi-Fi and the FastAPI server is running with host 0.0.0.0.`
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      <Text style={styles.title}>California House Price Predictor</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="Median Income"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.MedInc}
+        onChangeText={(value) => handleChange("MedInc", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="House Age"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.HouseAge}
+        onChangeText={(value) => handleChange("HouseAge", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Average Rooms"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.AveRooms}
+        onChangeText={(value) => handleChange("AveRooms", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Average Bedrooms"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.AveBedrms}
+        onChangeText={(value) => handleChange("AveBedrms", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Population"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.Population}
+        onChangeText={(value) => handleChange("Population", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Average Occupancy"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.AveOccup}
+        onChangeText={(value) => handleChange("AveOccup", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Latitude"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.Latitude}
+        onChangeText={(value) => handleChange("Latitude", value)}
+      />
+
+      <TextInput
+        style={styles.input}
+        placeholder="Longitude"
+        placeholderTextColor="#666"
+        keyboardType="numeric"
+        value={form.Longitude}
+        onChangeText={(value) => handleChange("Longitude", value)}
+      />
+
+      <TouchableOpacity style={styles.button} onPress={handlePredict} disabled={loading}>
+        <Text style={styles.buttonText}>{loading ? "Predicting..." : "Predict Price"}</Text>
+      </TouchableOpacity>
+
+      {prediction ? <Text style={styles.result}>Predicted Price: {prediction}</Text> : null}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 20,
+    marginTop: 40,
+    backgroundColor: "#f5f5f5",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 25,
+    textAlign: "center",
+    color: "#222",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  input: {
+    borderWidth: 1,
+    padding: 14,
+    marginBottom: 15,
+    backgroundColor: "#ffffff",
+    color: "#000",
+    borderRadius: 10,
+    borderColor: "#ccc",
+    fontSize: 16,
+  },
+
+  button: {
+    backgroundColor: "#2563eb",
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 10,
+    alignItems: "center",
+  },
+
+  buttonText: {
+    color: "white",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+
+  result: {
+    marginTop: 30,
+    fontSize: 22,
+    fontWeight: "bold",
+    textAlign: "center",
+    color: "#16a34a",
   },
 });
